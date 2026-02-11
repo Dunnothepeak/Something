@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Future Prediction</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;700&display=swap');
+
+        :root {
+            --pink: #ff8fa3;
+            --hot-pink: #ff4d6d;
+            --bg: #050505;
+            --glass: rgba(255, 143, 163, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: #ffffff;
+            font-family: 'Space Grotesk', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Matrix Canvas */
+        #matrix {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 0;
+            opacity: 0.35;
+        }
+
+        /* Scanline Overlay */
+        body::before {
+            content: " ";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 4px, 3px 100%;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 60px 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 80px;
+        }
+
+        .master-scanner {
+            width: 100%;
+            height: 1px;
+            background: var(--pink);
+            box-shadow: 0 0 15px var(--pink);
+            position: relative;
+            animation: sweep 4s infinite linear;
+        }
+
+        @keyframes sweep {
+            0% { transform: translateY(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(400px); opacity: 0; }
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            letter-spacing: 10px;
+            text-transform: uppercase;
+            color: var(--pink);
+            margin: 20px 0;
+            font-weight: 700;
+            text-shadow: 0 0 20px rgba(255, 143, 163, 0.5);
+        }
+
+        .panel-list {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .panel {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 143, 163, 0.2);
+            border-left: 4px solid var(--pink);
+            border-radius: 0 20px 20px 0;
+            padding: 30px;
+            position: relative;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .panel.visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .panel::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 2px;
+            height: 100%;
+            background: var(--pink);
+            box-shadow: 0 0 15px var(--pink);
+            animation: panelScan 3s infinite;
+        }
+
+        @keyframes panelScan {
+            0% { transform: translateX(0); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateX(300px); opacity: 0; }
+        }
+
+        .sector {
+            font-size: 0.6rem;
+            color: var(--pink);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        h2 {
+            font-size: 1.4rem;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+
+        p {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 300;
+            margin-bottom: 20px;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--pink), var(--hot-pink));
+            box-shadow: 0 0 10px var(--pink);
+            transition: width 2s cubic-bezier(0.65, 0, 0.35, 1);
+        }
+
+        .panel.visible .progress-bar {
+            width: 100%;
+        }
+
+        .prob-text {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--pink);
+            margin-top: 8px;
+            display: block;
+            text-align: right;
+        }
+
+        footer {
+            text-align: center;
+            padding: 100px 0 50px;
+            font-size: 0.7rem;
+            letter-spacing: 5px;
+            color: var(--pink);
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="matrix"></canvas>
+
+    <div class="container">
+        <header>
+            <div class="master-scanner"></div>
+            <h1>Time Machine</h1>
+            <p style="font-size: 0.7rem; letter-spacing: 2px; color: var(--pink); margin-top: 15px;">Predicting Forever</p>
+        </header>
+
+        <div class="panel-list" id="main-grid"></div>
+
+        <footer>
+            Happy Birthday Baby!
+        </footer>
+    </div>
+
+    <script>
+        // --- MATRIX BACKGROUND ---
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$#@&%*";
+        const fontSize = 12;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = "rgba(5, 5, 5, 0.1)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#ff8fa3";
+            ctx.font = fontSize + "px monospace";
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = letters[Math.floor(Math.random() * letters.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 40);
+
+        // --- CONTENT DATA ---
+        const content = [
+            {t: "Local", h: "The Hidden Spot", p: "We find a spot with the best food."},
+            {t: "Vibe", h: "Main Character Era", p: "Bida ka sa everything this year, it's all about you!"},
+            {t: "Career", h: "The Major Win", p: "You'll win big, maybe in exams or bingo!!"},
+            {t: "Food", h: "The Perfect Recipe", p: "Peak shi ang entrep nyo, u'll also find a new favorite."},
+            {t: "Style", h: "Fashionista", p: "You'll come across with a perfect shoulderless pink dress, or red."},
+            {t: "Home", h: "The Cozy Corner", p: "You'll find more kuromi plushies for ur room"},
+            {t: "Love", h: "The Long Talk", p: "A 10 PM conversation that explains everything. No distractions, just us."},
+            {t: "Growth", h: "The Skill Unlock", p: "Maybe halimaw ka na sa drums, u'll find a new skill soon."},
+            {t: "Health", h: "The Healthy Glow", p: "No more depressing diseases, you'll be freeee of all."},
+            {t: "Digital", h: "The Viral Post", p: "Moree clout, more hearts, more post pang flex"},
+            {t: "Peace", h: "Silencer", p: "You officially mute the people who drain your energy. Inner peace +100."},
+            {t: "Adventure", h: "The Night Walk", p: "Us walking under the motion sensored streetlights sa zone 1"},
+            {t: "Memory", h: "Ala Ala", p: "We'll make memories together, you'll have more memories with your friends too!"},
+            {t: "Social", h: "The Dream Circle", p: "Your friends are all on the same wavelength. No drama, just libog talks and corny jokes"},
+            {t: "Finance", h: "The Budget Win", p: "You find a way to save money by playing more bingo!."},
+            {t: "Creativity", h: " Finally Done", p: "Matatapos mo na lahat ng projects ajd researches moo!"},
+            {t: "Music", h: "The New Anthem", p: "You find a song that perfectly describes your mood (doesn't exist yet, ibaiba mood mo)"},
+            {t: "Mindset", h: "Fearless", p: "The thing you were scared of last year, Takot ka parin this year."},
+            {t: "Fun", h: "The Movie Marathon", p: "Blankets, snacks, and every movie we’ve been meaning to watch."},
+            {t: "Love", h: "The Hidden Note", p: "Search up '021208 Hidden Note' on spotify"},
+            {t: "Style", h: "Signature Scent", p: "You find ur new perfume that makes me smell u moree"},
+            {t: "Success", h: "Public Praise", p: "Someone you admire acknowledges your talent in a big way, maybe NSPC?"},
+            {t: "Spirit", h: "Dream Manifest", p: "That one small thing you’ve been wishing for finally happens in december (having a baby)."},
+            {t: "Food", h: "The Street Food Crawl", p: "We spend a night finding the best cheap eats in the Baywalk."},
+            {t: "Wellness", h: "Makeup thingsz", p: "You finally got your new foundation, lipstick, and etc(idk any more makeup) "},
+            {t: "Career", h: "Moneyyy", p: "You find a side hustle that makes u paldo."},
+            {t: "Future", h: "The 2027 Preview", p: "The data shows next year is even bigger. Ultrasound for da baby"},
+            {t: "Home", h: "Nature", p: "Sex sa damuhan"},
+            {t: "Love", h: "More Sting", p: "Ako sa sting, ikaw sa yelo."},
+            {t: "Growth", h: "Self-Trust", p: "You start listening to your gut and it never leads you wrong."},
+            {t: "Vibe", h: "Golden Hour Photos", p: "More peaktures! maybe even naked peaktures"},
+            {t: "Social", h: "Hangouts", p: "Everyone wants to come over to your house because the vibe is malupet."},
+            {t: "Wellness", h: "The Reset", p:" Makakatulog ng mahimbing and hindi hassle ang gising"},
+            {t: "Adventure", h: "The Local Roadtrip", p: "E bus, paikot, mula laurel pabalik"},
+            {t: "Finance", h: "Kapatid Blessings", p: "Ofcourse, paldo kay kuya and kay ate!"},
+            {t: "Peace", h: "Peace", p: "No more makutong friends, just watching horror in peace"},
+            {t: "Legacy", h: "The Impact", p: "Malupitang relationship advice to someone (20% chance na gawin nila)"},
+            {t: "Status", h: "Unstoppable", p: "Data shows, walang sagabal sayo yipieeeeee"},
+            {t: "Joy", h: "The Belly Laugh", p: "Utas parin sa corny jokess ofcourse"},
+            {t: "Final", h: "The Constant", p: "Nothing Changed: I'm still yours"}
+        ];
+
+        const grid = document.getElementById('main-grid');
+        content.forEach((item, i) => {
+            const panel = document.createElement('div');
+            panel.className = 'panel';
+            panel.innerHTML = `
+                <span class="sector">Prediction 0${i+1}</span>
+                <h2>${item.h}</h2>
+                <p>${item.p}</p>
+                <div class="progress-container">
+                    <div class="progress-bar"></div>
+                </div>
+                <span class="prob-text">Success Probability: 100%</span>
+            `;
+            grid.appendChild(panel);
+        });
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.2 });
+
+        document.querySelectorAll('.panel').forEach(p => observer.observe(p));
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
